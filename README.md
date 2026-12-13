@@ -1,9 +1,11 @@
 # Enterprise Search (RAG with Citations)
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/sabarish-ss/enterprise-search/blob/main/notebook.ipynb)
+
 Grounded enterprise Q&A over interlinked internal documents using Gemini 3.8 Flash (`google_genai:gemini-3.8-flash`), LangChain, and LangGraph, evaluated on retrieval MRR/Recall, generation faithfulness, and FastAPI latency under load.
 
 ## Quick Start
-- **Notebook:** [`notebook.ipynb`](./notebook.ipynb)
+- **Notebook:** [`notebook.ipynb`](./notebook.ipynb) | [Open directly in Google Colab](https://colab.research.google.com/github/sabarish-ss/enterprise-search/blob/main/notebook.ipynb)
 - **Runtime:** CPU works; T4 GPU speeds up embeddings and cross-encoder reranking
 - **LLM & Stack:** `google_genai:gemini-3.8-flash` (`langchain-google-genai`, `langgraph`, `faiss-cpu`, `rank_bm25`, `fastapi`)
 - **Colab Auth:** Reads `GEMINI_API_KEY` or `GOOGLE_API_KEY` automatically from Colab Secrets (falls back to prompt if absent)
