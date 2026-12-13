@@ -1,12 +1,13 @@
 # Enterprise Search (RAG with Citations)
 
-Grounded enterprise Q&A over interlinked internal documents, evaluated on retrieval MRR/Recall, generation faithfulness, and FastAPI latency under concurrent load.
+Grounded enterprise Q&A over interlinked internal documents using Gemini 3.8 Flash (`google_genai:gemini-3.8-flash`), LangChain, and LangGraph, evaluated on retrieval MRR/Recall, generation faithfulness, and FastAPI latency under load.
 
 ## Quick Start
 - **Notebook:** [`notebook.ipynb`](./notebook.ipynb)
 - **Runtime:** CPU works; T4 GPU speeds up embeddings and cross-encoder reranking
+- **LLM & Stack:** `google_genai:gemini-3.8-flash` (`langchain-google-genai`, `langgraph`, `faiss-cpu`, `rank_bm25`, `fastapi`)
+- **Colab Auth:** Reads `GEMINI_API_KEY` or `GOOGLE_API_KEY` automatically from Colab Secrets (falls back to prompt if absent)
 - **Run Modes:** `QUICK_RUN = True` (10 docs, 10 questions) | `QUICK_RUN = False` (40 docs, 40 questions)
-- **API Serving:** Step 9 launches FastAPI `/ask` endpoint and runs multi-client load tests
 
 ## Architecture & Decision Flowchart
 
@@ -15,16 +16,16 @@ Grounded enterprise Q&A over interlinked internal documents, evaluated on retrie
                                    │
                                    ▼
                  ┌───────────────────────────────────┐
-                 │  Step 0-2: Setup & Ground Truth   │
-                 │  • make_company_docs()            │
-                 │  • make_questions() -> QA gold    │
+                 │  Step 0-2: Auth & Ground Truth    │
+                 │  • load_gemini_key() via Secrets  │
+                 │  • make_company_docs() + QA gold  │
                  └─────────────────┬─────────────────┘
                                    │
                                    ▼
                  ┌───────────────────────────────────┐
                  │  Step 3-4: Chunk & Index          │
                  │  • Split docs (add_header=True)   │
-                 │  • Build vector + BM25 indexes    │
+                 │  • Build FAISS + BM25 indexes     │
                  └─────────────────┬─────────────────┘
                                    │
                                    ▼
@@ -51,7 +52,7 @@ Grounded enterprise Q&A over interlinked internal documents, evaluated on retrie
                  ┌───────────────────────────────────┐
                  │  Step 7: LangGraph RAG Pipeline   │
                  │  • retrieve() -> generate()       │
-                 │  • Structured Answer + citations  │
+                 │  • gemini-3.8-flash + citations   │
                  └─────────────────┬─────────────────┘
                                    │
                                    ▼
@@ -67,9 +68,10 @@ Grounded enterprise Q&A over interlinked internal documents, evaluated on retrie
                │                        │ Triage Failure Bucket:       │
                │                        │ • Context missing -> Retrieval │
                │                        │ • Context present -> Prompt   │
-               │                        └──────────────┬───────────────┘
-               └───────────────────┬───────────────────┘
-                                   ▼
+               └───────────────────┬────┴──────────────┬───────────────┘
+                                   │                   │
+                                   └─────────┬─────────┘
+                                             ▼
                  ┌───────────────────────────────────┐
                  │  Step 9: FastAPI + Load Test      │
                  │  • /ask endpoint (concurrent)     │
@@ -79,14 +81,9 @@ Grounded enterprise Q&A over interlinked internal documents, evaluated on retrie
             p95 > SLA? ────────────┴──────────── Within SLA?
                 │                                    │
                 ▼                                    ▼
-   [ Cut K / Cheaper LLM / Cache ]      [ ✔ Ready for Production ]
+   [ Cut K / Cache / Tune ]             [ ✔ Ready for Production ]
                 │                                    │
                 └─────────────────┬──────────────────┘
                                   ▼
                  ● Step 10: Record Winner in Decision Log
 ```
-
-## Key Decisions Captured
-- **Retrieval Trade-off:** BM25 exact ID matching vs. semantic paraphrases vs. reranking latency cost.
-- **Chunking:** Impact of prepending document headers on small vs. large chunk sizes.
-- **Failure Triage:** Separate retrieval misses from generation hallucinations before tuning.
